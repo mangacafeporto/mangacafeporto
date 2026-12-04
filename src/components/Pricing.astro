@@ -1,5 +1,5 @@
 ---
-import { type Locale, getTranslations } from '../i18n';
+import { type Locale, formatPrice, getTranslations } from '../i18n';
 import SectionHeader from './SectionHeader.astro';
 
 interface Props {
@@ -8,6 +8,9 @@ interface Props {
 
 const { locale } = Astro.props;
 const t = getTranslations(locale);
+
+const loungePassPrice = 3;
+const monthlyPassPrice = 30;
 ---
 
 <section
@@ -21,31 +24,27 @@ const t = getTranslations(locale);
       jp={t.pricing.jp}
     />
 
-    <p class='pricing-desc reveal'>{t.pricing.note}</p>
-
-    <div class='pricing-dropin reveal'>
-      <div class='pricing-card pricing-card-dropin'>
-        <h3 class='pricing-card-title'>{t.pricing.drop_in_title}</h3>
-        <div class='pricing-card-price'>{t.pricing.per_hour}</div>
-        <p class='pricing-card-perk'>{t.pricing.pack_3h}</p>
-      </div>
-    </div>
-
     <div class='pricing-tiers'>
-      <div class='pricing-card pricing-card-nomad reveal'>
-        <h3 class='pricing-card-title'>{t.pricing.nomad_title}</h3>
-        <p class='pricing-card-desc'>{t.pricing.nomad_desc}</p>
-        <div class='pricing-card-price pricing-card-price-large'>{t.pricing.nomad_price}</div>
-        <p class='pricing-card-perk'>{t.pricing.nomad_perk}</p>
+      <div class='pricing-card reveal'>
+        <h3 class='pricing-card-title'>{t.pricing.lounge_title}</h3>
+        <div class='pricing-card-price'>{formatPrice(locale, loungePassPrice)}</div>
+        <p class='pricing-card-desc'>{t.pricing.lounge_desc}</p>
       </div>
 
-      <div class='pricing-card pricing-card-vip reveal'>
-        <h3 class='pricing-card-title'>{t.pricing.vip_title}</h3>
-        <p class='pricing-card-desc'>{t.pricing.vip_desc}</p>
-        <div class='pricing-card-price pricing-card-price-large'>{t.pricing.vip_price}</div>
-        <p class='pricing-card-perk'>{t.pricing.vip_perk}</p>
+      <div class='pricing-card pricing-card--monthly reveal'>
+        <h3 class='pricing-card-title'>{t.pricing.monthly_title}</h3>
+        <div class='pricing-card-price'>
+          {formatPrice(locale, monthlyPassPrice)}
+          <span class='pricing-card-period'>{t.pricing.per_month}</span>
+        </div>
+        <p class='pricing-card-desc'>{t.pricing.monthly_desc}</p>
       </div>
     </div>
+
+    <ul class='pricing-notes reveal'>
+      <li>{t.pricing.note_order}</li>
+      <li>{t.pricing.note_second_order}</li>
+    </ul>
   </div>
 </section>
 
@@ -62,24 +61,24 @@ const t = getTranslations(locale);
     position: relative;
   }
 
-  .pricing-desc {
-    font-size: var(--text-lg);
-    color: var(--color-text-light);
-    font-style: italic;
+  .pricing-tiers {
+    display: grid;
+    gap: var(--space-lg);
   }
 
-  .pricing-dropin {
-    max-width: 28rem;
+  @media (min-width: 40rem) {
+    .pricing-tiers {
+      grid-template-columns: 1fr 1fr;
+    }
   }
 
   .pricing-card {
     padding: var(--space-lg);
     border: var(--border-medium) solid var(--color-crimson);
-    position: relative;
   }
 
-  .pricing-card-dropin {
-    border-style: dashed;
+  .pricing-card--monthly {
+    border-width: var(--border-thick);
   }
 
   .pricing-card-title {
@@ -87,45 +86,36 @@ const t = getTranslations(locale);
     margin-bottom: var(--space-sm);
   }
 
-  .pricing-card-desc {
-    font-style: italic;
-    color: var(--color-text-light);
-    margin-bottom: var(--space-md);
-  }
-
   .pricing-card-price {
     font-family: var(--font-display);
-    font-size: var(--text-2xl);
+    font-size: var(--text-3xl);
     color: var(--color-crimson);
     margin-bottom: var(--space-sm);
   }
 
-  .pricing-card-price-large {
-    font-size: var(--text-3xl);
+  .pricing-card-period {
+    font-size: var(--text-lg);
   }
 
-  .pricing-card-perk {
+  .pricing-card-desc {
+    font-style: italic;
+    color: var(--color-text-light);
+  }
+
+  .pricing-notes {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    padding-left: var(--space-md);
+    border-left: var(--border-thick) solid var(--color-cobalt);
     color: var(--color-text-light);
     font-style: italic;
   }
 
-  .pricing-tiers {
-    display: grid;
-    gap: var(--space-lg);
-  }
-
-  @media (min-width: 48rem) {
-    .pricing-tiers {
-      grid-template-columns: 1fr 1fr;
+  @media (min-width: 40rem) {
+    .pricing-notes {
+      margin-top: var(--space-md);
     }
-
-    .pricing-card-vip {
-      transform: translateY(1.5rem);
-    }
-  }
-
-  .pricing-card-vip {
-    border-color: var(--color-crimson);
-    border-width: var(--border-thick);
   }
 </style>

@@ -1,0 +1,487 @@
+---
+import { dayStatus, schedule, weekdayOf } from '../data/schedule';
+import { type Locale, getTranslations } from '../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = getTranslations(locale);
+
+const { year, month, events } = schedule;
+const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+const leadingBlanks = weekdayOf(year, month, 1);
+const trailingBlanks = (7 - ((leadingBlanks + daysInMonth) % 7)) % 7;
+
+const firstSundayOf2023 = Date.UTC(2023, 0, 1);
+const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
+const weekdayNames = Array.from({ length: 7 }, (_, i) => weekdayFormat.format(firstSundayOf2023 + i * 86_400_000));
+const monthTitle = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+  Date.UTC(year, month - 1, 1),
+);
+
+const specialLabels = { onigiri: t.events.legend_onigiri, tamago: t.events.legend_tamago };
+
+const days = Array.from({ length: daysInMonth }, (_, i) => {
+  const day = i + 1;
+  const eventIndex = events.findIndex(event => event.day === day);
+  return { day, status: dayStatus(year, month, day), event: events[eventIndex], eventIndex };
+});
+---
+
+<div
+  class='schedule reveal'
+  data-schedule
+  data-locale={locale}
+  data-label-today={t.events.today}
+  data-label-open={t.events.open}
+  data-label-closed={t.events.closed}
+  data-label-onigiri={t.events.special_onigiri}
+  data-label-tamago={t.events.special_tamago}>
+  <p
+    class='schedule-today'
+    data-today
+    hidden>
+  </p>
+
+  <p
+    class='schedule-pending'
+    data-pending
+    hidden>
+    {t.events.schedule_pending}
+  </p>
+
+  <div
+    class='schedule-month'
+    data-month>
+    <h3 class='schedule-title'>{monthTitle}</h3>
+
+    <div class='schedule-grid'>
+      {
+        weekdayNames.map(name => (
+          <div
+            class='schedule-weekday'
+            aria-hidden='true'>
+            {name}
+          </div>
+        ))
+      }
+      {
+        Array.from({ length: leadingBlanks }, () => (
+          <div
+            class='schedule-day schedule-day--blank'
+            aria-hidden='true'
+          />
+        ))
+      }
+      {
+        days.map(({ day, status, event, eventIndex }) => (
+          <div
+            class:list={[
+              'schedule-day',
+              { 'schedule-day--closed': !status.open, [`schedule-day--event event-${eventIndex % 3}`]: event },
+            ]}
+            data-day={day}>
+            <span class='schedule-day-number'>{day}</span>
+            {status.open ? (
+              <img
+                class='schedule-day-icon'
+                src={`/images/schedule/${status.special}.webp`}
+                alt={specialLabels[status.special]}
+                width='64'
+                height='64'
+                loading='lazy'
+              />
+            ) : (
+              <span class='schedule-day-closed'>{t.events.closed}</span>
+            )}
+            {event && (
+              <span class='schedule-day-event'>
+                {event.name[locale]}
+                {event.time && <small>{event.time}</small>}
+              </span>
+            )}
+          </div>
+        ))
+      }
+      {
+        Array.from({ length: trailingBlanks }, () => (
+          <div
+            class='schedule-day schedule-day--blank'
+            aria-hidden='true'
+          />
+        ))
+      }
+    </div>
+
+    <div class='schedule-legend'>
+      <span>
+        <img
+          src='/images/schedule/onigiri.webp'
+          alt=''
+          width='64'
+          height='64'
+        />{t.events.legend_onigiri}
+      </span>
+      <span>
+        <img
+          src='/images/schedule/tamago.webp'
+          alt=''
+          width='64'
+          height='64'
+        />{t.events.legend_tamago}
+      </span>
+      <span>
+        <i
+          class='schedule-legend-closed'
+          aria-hidden='true'></i>{t.events.closed}
+      </span>
+      <small>{t.events.sold_out_note}</small>
+    </div>
+
+    <ul class='schedule-events'>
+      {
+        events.map((event, index) => (
+          <li class={`schedule-event event-${index % 3}`}>
+            <span class='schedule-event-date'>
+              <b>{event.day}</b>
+              <small>{weekdayNames[weekdayOf(year, month, event.day)]}</small>
+            </span>
+            <span class='schedule-event-text'>
+              <span class='schedule-event-name'>{event.name[locale]}</span>
+              <small>{event.time ?? t.events.time_on_instagram}</small>
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</div>
+
+<script>
+  import { dayStatus, isScheduledMonth } from '../data/schedule';
+
+  const CAFE_TIME_ZONE = 'Europe/Lisbon';
+
+  function cafeToday(now: Date) {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: CAFE_TIME_ZONE,
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+    }).formatToParts(now);
+    const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find(p => p.type === type)?.value);
+    return { year: part('year'), month: part('month'), day: part('day') };
+  }
+
+  function initSchedule() {
+    const root = document.querySelector<HTMLElement>('[data-schedule]');
+    if (!root) return;
+
+    const labels = root.dataset;
+    const now = new Date();
+    const today = cafeToday(now);
+    const status = dayStatus(today.year, today.month, today.day);
+
+    const dateLabel = new Intl.DateTimeFormat(labels.locale, {
+      timeZone: CAFE_TIME_ZONE,
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    }).format(now);
+    const summary = status.open
+      ? `${labels.labelOpen} ${status.hours} · ${status.special === 'tamago' ? labels.labelTamago : labels.labelOnigiri}`
+      : labels.labelClosed;
+
+    const todayBar = root.querySelector<HTMLElement>('[data-today]');
+    if (todayBar) {
+      const heading = document.createElement('strong');
+      heading.textContent = `${labels.labelToday}, ${dateLabel}: `;
+      todayBar.replaceChildren(heading, summary ?? '');
+      todayBar.classList.toggle('schedule-today--closed', !status.open);
+      todayBar.hidden = false;
+    }
+
+    if (isScheduledMonth(today.year, today.month)) {
+      root.querySelector(`[data-day="${today.day}"]`)?.classList.add('schedule-day--today');
+      return;
+    }
+
+    root.querySelector<HTMLElement>('[data-month]')?.setAttribute('hidden', '');
+    root.querySelector<HTMLElement>('[data-pending]')?.removeAttribute('hidden');
+  }
+
+  document.addEventListener('astro:page-load', initSchedule);
+</script>
+
+<style>
+  .schedule {
+    --event-0: #3bb5c9;
+    --event-1: #8fcf7a;
+    --event-2: #f29a9a;
+    --cell-closed: repeating-linear-gradient(
+      135deg,
+      var(--color-cream-dark) 0 4px,
+      color-mix(in srgb, var(--color-cream-dark), var(--color-text) 6%) 4px 8px
+    );
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+  }
+
+  .event-0 {
+    --event: var(--event-0);
+  }
+
+  .event-1 {
+    --event: var(--event-1);
+  }
+
+  .event-2 {
+    --event: var(--event-2);
+  }
+
+  .schedule-today {
+    max-width: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35em;
+    padding: var(--space-sm) var(--space-md);
+    background: var(--color-cobalt);
+    color: var(--color-cream);
+  }
+
+  .schedule-today[hidden] {
+    display: none;
+  }
+
+  .schedule-today--closed {
+    background: var(--color-text-light);
+  }
+
+  .schedule-pending {
+    max-width: none;
+    font-style: italic;
+    color: var(--color-text-light);
+    padding-left: var(--space-md);
+    border-left: var(--border-thick) solid var(--color-cobalt);
+  }
+
+  .schedule-month {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+  }
+
+  .schedule-month[hidden] {
+    display: none;
+  }
+
+  .schedule-title {
+    font-size: var(--text-lg);
+    color: var(--color-cobalt);
+  }
+
+  .schedule-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    border-top: var(--border-thin) solid var(--color-crimson);
+    border-left: var(--border-thin) solid var(--color-crimson);
+  }
+
+  .schedule-weekday,
+  .schedule-day {
+    border-right: var(--border-thin) solid var(--color-crimson);
+    border-bottom: var(--border-thin) solid var(--color-crimson);
+  }
+
+  .schedule-weekday {
+    padding: var(--space-xs) 0;
+    text-align: center;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--color-crimson);
+    text-transform: uppercase;
+  }
+
+  .schedule-day {
+    position: relative;
+    min-height: 3.5rem;
+    padding: 0.2rem 0.3rem;
+    font-size: var(--text-sm);
+    background: color-mix(in srgb, var(--color-cream), white 40%);
+  }
+
+  .schedule-day--blank {
+    background: transparent;
+  }
+
+  .schedule-day--closed {
+    background: var(--cell-closed);
+    color: var(--color-text-muted);
+  }
+
+  .schedule-day--today {
+    outline: var(--border-thick) solid var(--color-cobalt);
+    outline-offset: calc(-1 * var(--border-thick));
+  }
+
+  .schedule-day-number {
+    font-weight: 600;
+  }
+
+  .schedule-day--event .schedule-day-number {
+    display: inline-grid;
+    place-items: center;
+    width: 1.5em;
+    height: 1.5em;
+    border-radius: 50%;
+    background: var(--event);
+  }
+
+  .schedule-day-icon {
+    position: absolute;
+    right: 0.2rem;
+    bottom: 0.2rem;
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  .schedule-day-closed,
+  .schedule-day-event {
+    display: none;
+  }
+
+  .schedule-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs) var(--space-md);
+    font-size: var(--text-sm);
+  }
+
+  .schedule-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+  }
+
+  .schedule-legend img {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .schedule-legend-closed {
+    display: inline-block;
+    width: 1.25rem;
+    height: 0.9rem;
+    background: var(--cell-closed);
+    border: var(--border-thin) solid var(--color-crimson);
+  }
+
+  .schedule-legend small {
+    flex-basis: 100%;
+    font-style: italic;
+    color: var(--color-text-light);
+  }
+
+  .schedule-events {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+  }
+
+  .schedule-event {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-sm) var(--space-md);
+    border: var(--border-medium) solid var(--color-crimson);
+    border-left: 0.6rem solid var(--event);
+  }
+
+  .schedule-event-date {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 2.5rem;
+    line-height: 1;
+  }
+
+  .schedule-event-date b {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: var(--text-xl);
+    color: var(--color-crimson);
+  }
+
+  .schedule-event-date small,
+  .schedule-event-text small {
+    font-size: var(--text-xs);
+    color: var(--color-text-light);
+  }
+
+  .schedule-event-text {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .schedule-event-name {
+    font-weight: 600;
+  }
+
+  .schedule-event-text small {
+    font-style: italic;
+  }
+
+  @media (min-width: 48rem) {
+    .schedule-day {
+      min-height: 6rem;
+      padding: var(--space-xs) var(--space-sm);
+    }
+
+    .schedule-day-icon {
+      top: var(--space-xs);
+      bottom: auto;
+      right: var(--space-xs);
+      width: 1.75rem;
+      height: 1.75rem;
+    }
+
+    .schedule-day--event .schedule-day-number {
+      display: inline;
+      background: none;
+    }
+
+    .schedule-day-closed {
+      display: block;
+      position: absolute;
+      left: var(--space-sm);
+      bottom: var(--space-xs);
+      font-size: var(--text-xs);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .schedule-day-event {
+      display: flex;
+      flex-direction: column;
+      position: absolute;
+      left: var(--space-xs);
+      right: var(--space-xs);
+      bottom: var(--space-xs);
+      padding: 0.2rem 0.35rem;
+      font-size: var(--text-xs);
+      line-height: 1.25;
+      border-radius: 3px;
+      background: var(--event);
+    }
+
+    .schedule-events {
+      display: none;
+    }
+  }
+</style>

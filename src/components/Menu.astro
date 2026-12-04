@@ -1,5 +1,6 @@
 ---
-import { type Locale, getTranslations } from '../i18n';
+import { drinks, food, type MenuItem } from '../data/menu';
+import { type Locale, formatPrice, getTranslations } from '../i18n';
 import SectionHeader from './SectionHeader.astro';
 
 interface Props {
@@ -8,6 +9,11 @@ interface Props {
 
 const { locale } = Astro.props;
 const t = getTranslations(locale);
+
+const groups: { title: string; items: MenuItem[]; modifier: string }[] = [
+  { title: t.menu.drink_title, items: drinks, modifier: 'drink' },
+  { title: t.menu.food_title, items: food, modifier: 'food' },
+];
 ---
 
 <section
@@ -21,34 +27,49 @@ const t = getTranslations(locale);
       jp={t.menu.jp}
     />
 
-    <div class='menu-grid'>
-      <div class='menu-group menu-group--included reveal'>
-        <h3 class='menu-group-title menu-group-title--blue'>{t.menu.included_title}</h3>
-        <ul class='menu-items'>
-          {t.menu.included_items.map((item: string) => <li class='menu-item'>{item}</li>)}
-        </ul>
-      </div>
+    <div class='menu-layout'>
+      {
+        groups.map(group => (
+          <div class={`menu-group menu-group--${group.modifier} reveal`}>
+            <h3 class='menu-group-title'>{group.title}</h3>
+            <ul class='menu-items'>
+              {group.items.map(item => (
+                <li class='menu-item'>
+                  <span class='menu-item-thumb'>
+                    {item.image && (
+                      <img
+                        src={`/images/menu/${item.image}.webp`}
+                        alt=''
+                        loading='lazy'
+                      />
+                    )}
+                  </span>
+                  <span class='menu-item-name'>
+                    {t.menu.items[item.id]}
+                    {item.note && <small class='menu-item-note'>{t.menu.item_notes[item.note]}</small>}
+                  </span>
+                  <span
+                    class='menu-item-leader'
+                    aria-hidden='true'
+                  />
+                  <span class='menu-item-price'>{formatPrice(locale, item.price)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
 
-      <div class='menu-group menu-group--available reveal'>
-        <h3 class='menu-group-title'>{t.menu.available_title}</h3>
-        <ul class='menu-items'>
-          {t.menu.available_items.map((item: string) => <li class='menu-item'>{item}</li>)}
-        </ul>
-      </div>
-
-      <div class='menu-group menu-group--occasional reveal'>
-        <h3 class='menu-group-title menu-group-title--blue'>{t.menu.occasional_title}</h3>
-        <p class='menu-occasional-text'>
-          {t.menu.occasional_text_before}
-          <a
-            href='https://www.instagram.com/once.upon.a.bagel_aino'
-            target='_blank'
-            rel='noopener noreferrer'
-            class='link-animated'
-            >@once.upon.a.bagel_aino</a
-          >
-        </p>
-      </div>
+      <figure class='menu-feature reveal'>
+        <img
+          src='/images/menu/matcha-cake-photo.webp'
+          alt={t.menu.feature_alt}
+          width='800'
+          height='668'
+          loading='lazy'
+        />
+        <figcaption>{t.menu.feature_caption}</figcaption>
+      </figure>
     </div>
   </div>
 </section>
@@ -65,47 +86,35 @@ const t = getTranslations(locale);
     position: relative;
   }
 
-  .menu-grid {
+  .menu-layout {
     display: grid;
     gap: var(--space-lg);
+    grid-template-areas:
+      'drink'
+      'feature'
+      'food';
   }
 
-  @media (min-width: 48rem) {
-    .menu-grid {
-      grid-template-columns: 1fr 1fr;
+  @media (min-width: 56rem) {
+    .menu-layout {
+      grid-template-columns: 1fr 1fr minmax(12rem, 18rem);
+      grid-template-areas: 'drink food feature';
+      align-items: start;
     }
-
-    .menu-group--occasional {
-      grid-column: 1 / -1;
-      max-width: 36rem;
-      margin-left: 15%;
-    }
   }
 
-  .menu-group {
-    padding: var(--space-lg);
-    border: var(--border-thin) solid var(--color-crimson);
+  .menu-group--drink {
+    grid-area: drink;
   }
 
-  .menu-group--included {
-    border-color: var(--color-cobalt);
-    border-style: dashed;
-  }
-
-  .menu-group--occasional {
-    border-style: none;
-    border-left: var(--border-thick) solid var(--color-cobalt);
-    padding: var(--space-md) var(--space-lg);
+  .menu-group--food {
+    grid-area: food;
   }
 
   .menu-group-title {
     font-size: var(--text-lg);
-    color: var(--color-crimson);
-    margin-bottom: var(--space-md);
-  }
-
-  .menu-group-title--blue {
     color: var(--color-cobalt);
+    margin-bottom: var(--space-sm);
   }
 
   .menu-items {
@@ -116,23 +125,87 @@ const t = getTranslations(locale);
   }
 
   .menu-item {
-    font-size: var(--text-lg);
-    padding-left: 1em;
-    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    font-size: var(--text-base);
   }
 
-  .menu-item::before {
-    content: '·';
-    position: absolute;
-    left: 0;
-    color: var(--color-crimson);
-    font-weight: 700;
+  .menu-item-thumb {
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
   }
 
-  .menu-occasional-text {
+  .menu-item-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .menu-item-name {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+  }
+
+  .menu-item-note {
+    font-size: var(--text-xs);
     font-style: italic;
     color: var(--color-text-light);
-    line-height: 1.7;
+  }
+
+  .menu-item-leader {
+    flex: 1;
+    min-width: var(--space-md);
+    border-bottom: var(--border-thin) dotted var(--color-crimson);
+    opacity: 0.5;
+  }
+
+  .menu-item-price {
+    color: var(--color-crimson);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .menu-feature {
+    grid-area: feature;
+    max-width: 18rem;
+    justify-self: center;
+  }
+
+  @media (min-width: 56rem) {
+    .menu-feature {
+      max-width: none;
+    }
+  }
+
+  .menu-feature img {
+    position: relative;
+    width: 100%;
+    height: auto;
+    border: var(--border-medium) solid var(--color-crimson);
+    cursor: pointer;
+    transition:
+      transform var(--duration-normal) var(--ease-out),
+      box-shadow var(--duration-normal) var(--ease-out),
+      border-color var(--duration-normal) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .menu-feature img:hover {
+      transform: scale(1.15);
+      z-index: 20;
+      border-color: var(--color-cobalt);
+      border-width: var(--border-thick);
+      box-shadow: 4px 6px 20px rgba(42, 33, 24, 0.35);
+    }
+  }
+
+  .menu-feature figcaption {
+    margin-top: var(--space-xs);
+    font-style: italic;
+    font-weight: 600;
+    color: var(--color-crimson);
   }
 </style>
--

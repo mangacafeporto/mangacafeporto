@@ -11,6 +11,16 @@ export function getTranslations(locale: Locale): TranslationKeys {
   return translations[locale];
 }
 
+const priceFormats: Record<Locale, Intl.NumberFormat> = {
+  pt: new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }),
+  en: new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' }),
+  ja: new Intl.NumberFormat('ja-JP', { style: 'currency', currency: 'EUR' }),
+};
+
+export function formatPrice(locale: Locale, euros: number): string {
+  return priceFormats[locale].format(euros);
+}
+
 export function getLocaleFromUrl(url: URL): Locale {
   const [, locale] = url.pathname.split('/');
   if (locale in translations) {

@@ -14,7 +14,7 @@ const { id, title, jp } = Astro.props;
     class='section-header-title'
     >{title}</h2
   >
-  <span class='jp-accent'>{jp}</span>
+  {jp !== title && <span class='jp-accent'>{jp}</span>}
 </div>
 
 <style>

@@ -29,11 +29,17 @@ const t = getTranslations(locale);
       <p class='hero-descriptor'>{t.site.descriptor}</p>
     </div>
 
+    <div class='hero-tagline'>
+      <p class='hero-tagline-main'>{t.hero.tagline}</p>
+      <p class='hero-tagline-sub'>{t.hero.tagline_sub}</p>
+    </div>
+
     <div class='hero-info'>
       <div class='hero-hours'>
         <span class='hero-info-label'>{t.hero.hours_label}</span>
-        <span>{t.hero.hours_tue_sun}</span>
+        <span>{t.hero.hours_open}</span>
         <span>{t.hero.hours_mon}</span>
+        <span>{t.hero.hours_wed}</span>
       </div>
       <div
         class='hero-divider'
@@ -54,7 +60,7 @@ const t = getTranslations(locale);
         >{t.hero.cta_visit}</a
       >
       <a
-        href='#pricing'
+        href='#menu'
         class='btn btn-secondary hero-cta'
         >{t.hero.cta}</a
       >
@@ -133,6 +139,25 @@ const t = getTranslations(locale);
     color: var(--color-text-light);
     font-style: italic;
     max-width: 40ch;
+  }
+
+  .hero-tagline {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    max-width: 44ch;
+  }
+
+  .hero-tagline-main {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    color: var(--color-crimson);
+    line-height: 1.2;
+  }
+
+  .hero-tagline-sub {
+    font-size: var(--text-base);
+    color: var(--color-text);
   }
 
   .hero-info {

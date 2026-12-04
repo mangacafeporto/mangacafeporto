@@ -1,5 +1,6 @@
 ---
 import { type Locale, getTranslations } from '../i18n';
+import Schedule from './Schedule.astro';
 import SectionHeader from './SectionHeader.astro';
 
 interface Props {
@@ -22,6 +23,8 @@ const t = getTranslations(locale);
     />
 
     <p class='events-blurb reveal'>{t.events.blurb}</p>
+
+    <Schedule locale={locale} />
 
     <div class='events-feeds reveal'>
       <div class='events-feed'>
